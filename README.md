@@ -1,20 +1,37 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# 🌻 Ayesha's BookVerse
 
-# Run and deploy your AI Studio app
+### Words that feel like home.
 
-This contains everything you need to run your app locally.
+Welcome to Ayesha's BookVerse — a little universe of Ishq, Fitoor & Mohabbat.
 
-View your app in AI Studio: https://ai.studio/apps/b89dc95d-0d3a-4772-8286-b2af175d54d7
+A multilingual poetry website created to celebrate emotions, love, imagination and beautiful words.
 
-## Run Locally
+## ✨ Features
 
-**Prerequisites:**  Node.js
+- 💛 Romantic and emotional poetry
+- 🌷 Multilingual poetry collection
+- 📱 Responsive and mobile-friendly design
+- 🎨 Beautiful and elegant interface
+- 📖 A peaceful space for poetry lovers
 
+## 🛠️ Technologies Used
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- React
+- TypeScript
+- Vite
+- HTML & CSS
+- JavaScript
+
+## 🌐 Live Website
+
+[Visit Ayesha's BookVerse](https://the-ayeshas-bookverse.netlify.app/)
+
+## 👩‍💻 Developer
+
+Created with love by **Ayesha**
+
+GitHub: [@ayesha-maymuna33](https://github.com/ayesha-maymuna33)
+
+---
+
+*Every word has a feeling. Every feeling has a story.* 💛
