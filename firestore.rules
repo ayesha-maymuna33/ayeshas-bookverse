@@ -1,0 +1,150 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ayeshamaymuna33@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['Bangla', 'Hinglish', 'English'];
+    }
+
+    function isValidMood(mood) {
+      return mood is string && mood in ['Ishq', 'Zindagi', 'Dard', 'Hope'];
+    }
+
+    function isValidPoemStatus(status) {
+      return status is string && status in ['published', 'draft'];
+    }
+
+    function isValidPoem(data) {
+      return data.keys().hasAll([
+          'title', 'language', 'mood', 'lines', 'note',
+          'status', 'featured', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'language', 'mood', 'lines', 'transliteration',
+          'translation', 'note', 'status', 'featured', 'authorId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isValidLanguage(data.language) &&
+        isValidMood(data.mood) &&
+        data.lines is list && data.lines.size() >= 1 && data.lines.size() <= 40 &&
+        data.lines[0] is string && data.lines[0].size() >= 1 && data.lines[0].size() <= 300 &&
+        (!('transliteration' in data) || (
+          data.transliteration is list && data.transliteration.size() <= 40 &&
+          (data.transliteration.size() == 0 || (data.transliteration[0] is string && data.transliteration[0].size() <= 300))
+        )) &&
+        (!('translation' in data) || (
+          data.translation is string && data.translation.size() <= 1200
+        )) &&
+        data.note is string && data.note.size() >= 1 && data.note.size() <= 120 &&
+        isValidPoemStatus(data.status) &&
+        data.featured is bool &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReaderNote(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'favoriteLanguage', 'message', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'email', 'favoriteLanguage', 'message', 'createdAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isValidLanguage(data.favoriteLanguage) &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 2000 &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email']) &&
+        data.keys().hasOnly(['email']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160;
+    }
+
+    // --- Collection Rules ---
+
+    // Poems: published entries are readable by all visitors; drafts & writes are author-admin only.
+    match /poems/{poemId} {
+      allow get: if isValidId(poemId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(poemId) &&
+        isValidPoem(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(poemId) &&
+        isValidPoem(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'language', 'mood', 'lines', 'transliteration',
+          'translation', 'note', 'status', 'featured', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(poemId);
+    }
+
+    // Reader Notes: create-only dropbox for audience notes; PII readable & deletable only by author-admin.
+    match /notes/{noteId} {
+      allow get: if isValidId(noteId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(noteId) &&
+        isValidReaderNote(incoming());
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(noteId);
+    }
+
+    // Admin registry: strictly readable and manageable by existing verified admin only.
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(adminId) && isValidAdminDoc(incoming());
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}

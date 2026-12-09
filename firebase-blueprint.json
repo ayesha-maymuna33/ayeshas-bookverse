@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "Poem": {
+      "title": "Poem",
+      "description": "A multilingual poetry or shayari entry published to Ayesha's BookVerse.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short literary title of the poem.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "language": {
+          "type": "string",
+          "description": "Primary script or language of the verse.",
+          "enum": ["Bangla", "Hinglish", "English"]
+        },
+        "mood": {
+          "type": "string",
+          "description": "Thematic mood category.",
+          "enum": ["Ishq", "Zindagi", "Dard", "Hope"]
+        },
+        "lines": {
+          "type": "array",
+          "description": "Lines of the poem in native script (max 40 lines)."
+        },
+        "transliteration": {
+          "type": "array",
+          "description": "Optional Romanized transliteration lines (max 40 lines)."
+        },
+        "translation": {
+          "type": "string",
+          "description": "Optional English rendering of the verse.",
+          "maxLength": 1200
+        },
+        "note": {
+          "type": "string",
+          "description": "Editorial folio caption or subtitle.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "description": "Publication visibility status.",
+          "enum": ["published", "draft"]
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the verse is eligible for the featured Shayari of the Day showcase."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID of the authenticated author who created the document.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "title",
+        "language",
+        "mood",
+        "lines",
+        "note",
+        "status",
+        "featured",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReaderNote": {
+      "title": "ReaderNote",
+      "description": "Private correspondence submitted by a reader to the author.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Reader display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Reader email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "favoriteLanguage": {
+          "type": "string",
+          "description": "Reader preferred poetry script.",
+          "enum": ["Bangla", "Hinglish", "English"]
+        },
+        "message": {
+          "type": "string",
+          "description": "Note text sent to the author.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "favoriteLanguage",
+        "message",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Author/admin marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified admin email.",
+          "minLength": 3,
+          "maxLength": 160
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/poems/{poemId}": {
+      "schema": { "$ref": "#/entities/Poem" },
+      "description": "Publicly readable published poetry entries and author-only drafts."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/ReaderNote" },
+      "description": "Private reader correspondence readable only by the author admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Author administrator registry."
+    }
+  }
+}
